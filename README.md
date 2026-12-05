@@ -36,6 +36,15 @@ Edit .env with .env.example
 npm install
 ```
 
+## Git hooks
+
+```sh
+task hooks:install
+```
+
+Active les hooks versionnés dans `.githooks/`
+(pre-commit: `task lint:all`, commit-msg: Conventional Commits).
+
 ## Create apps
 
 ```sh

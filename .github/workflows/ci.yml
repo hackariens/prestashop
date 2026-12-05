@@ -10,32 +10,32 @@ env:
 
 jobs:
   lint:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 60
     env:
       DOCKER_INTERACTIVE: false
     steps:
       # === SETUP PHASE ===
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           submodules: recursive
       
       - name: Setup Docker Compose
-        uses: docker/setup-compose-action@v1
+        uses: docker/setup-compose-action@v2
       
       - name: Setup Task
-        uses: go-task/setup-task@v1
+        uses: go-task/setup-task@v2
       
       - name: Setup Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
           cache-dependency-path: 'package-lock.json'
 
       - name: Setup cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: node_modules
           key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
@@ -55,41 +55,41 @@ jobs:
         run: task lint:all
 
   launch:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 60
     env:
       DOCKER_INTERACTIVE: false
     steps:
       # === SETUP PHASE ===
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           submodules: recursive
       
       - name: Setup Docker Compose
-        uses: docker/setup-compose-action@v1
+        uses: docker/setup-compose-action@v2
       
       - name: Setup Task
-        uses: go-task/setup-task@v1
+        uses: go-task/setup-task@v2
       
       - name: Setup Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
           cache-dependency-path: 'package-lock.json'
       
       - name: Repository lampy
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           submodules: recursive
           repository: koromerzhin/lampy
-          ref: '4.3'
+          ref: '6.1.1'
           path: lampy
       
       # === BUILD PHASE ===
       - name: Install dependencies
-        run: npm ci --prefer-offline --no-audit
+        run: npm install --prefer-offline --no-audit
       
       - name: Setup environment files
         run: |
@@ -97,7 +97,7 @@ jobs:
       
       # === INFRASTRUCTURE PHASE ===
       - name: Setup Docker cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: /tmp/.buildx-cache
           key: ${{ runner.os }}-buildx-${{ github.sha }}
@@ -106,19 +106,19 @@ jobs:
       
       - name: Setup database and infrastructure
         run: |
-          task prestashop:copysql
-          cd lampy && task lampy:exec
+          task copysql
+          cd lampy && task exec
       
       - name: Deploy containers
         run: |
-          task prestashop:getpull-image
+          task getpull-image
           task create:apps
-          task prestashop:getapacheconf
-          task prestashop:deploy
-          task prestashop:waiting
+          task getapacheconf
+          task deploy
+          task waiting
       
       - name: Run Cypress tests
-        uses: cypress-io/github-action@v6
+        uses: cypress-io/github-action@v7.4.4
         continue-on-error: true
         with:
           wait-on-timeout: 120
@@ -138,7 +138,7 @@ jobs:
       
       # === ARTIFACTS PHASE ===
       - name: Archive test results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: "test-results-${{ github.run_number }}-${{ github.sha }}"
