@@ -19,7 +19,7 @@ vars:
   ENVIRONMENT: '{{.ENVIRONMENT | default "development"}}'
   STACK_NAME: '{{.STACK | default "prestashop"}}'
   FOLDERSQL: '{{.FOLDERSQL | default "database_init"}}'
-  FILESQL: '{{.FILESQL | default "dump.sql"}}'
+  FILESQL: '{{.FILESQL | default "O1_prestashop.sql"}}'
   FOLDERLAMPY: '{{.FOLDERLAMPY | default "lampy"}}'
   SERVERNAME: '{{.SERVERNAME | default "prestashop.traefik.me"}}'
   DOCKERCOMPOSEFILE: '{{.DOCKERCOMPOSEFILE | default "docker-compose-lampy.yml"}}'
@@ -37,10 +37,13 @@ tasks:
 
   create:apps:
     cmds:
-    - wget https://github.com/PrestaShop/PrestaShop/releases/download/8.0.1/prestashop_8.0.1.zip -O prestashop.zip
-    - unzip prestashop.zip -d unzip
-    - unzip unzip/prestashop.zip -d apps
-    - rm -rf unzip prestashop.zip
+    - |
+      if [ ! -d apps ]; then
+        wget https://github.com/PrestaShop/PrestaShop/releases/download/8.0.1/prestashop_8.0.1.zip -O prestashop.zip
+        unzip prestashop.zip -d unzip
+        unzip unzip/prestashop.zip -d apps
+        rm -rf unzip prestashop.zip
+      fi
 
   lint:all:
     desc: "Exécute tous les linters disponibles"
@@ -70,7 +73,14 @@ tasks:
     cmds:
     - task: default
 
-  prestashop:getapacheconf:
+  hooks:install:
+    desc: "Active les hooks Git versionnés (.githooks)"
+    cmds:
+    - git config core.hooksPath .githooks
+    - chmod +x .githooks/*
+    - echo "✅ Hooks Git activés (.githooks)"
+
+  getapacheconf:
     desc: "Récupère la configuration Apache depuis l'image Docker"
     silent: true
     cmds:
@@ -93,7 +103,7 @@ tasks:
         SERVERNAME: "{{.SERVERNAME}}"
         APACHE_DOCUMENT_ROOT: "/var/www/public"
 
-  prestashop:copysql:
+  copysql:
     desc: "Copie le fichier SQL de dump dans le dossier prestashop"
     silent: true
     cmds:
@@ -103,7 +113,7 @@ tasks:
         DEST_DIR: "{{.FOLDERLAMPY}}/mariadb_init/"
         FORCE: true
 
-  prestashop:getpull-image:
+  getpull-image:
     desc: "Télécharge les images Docker définies dans le docker-compose.yml"
     silent: true
     cmds:
@@ -111,7 +121,7 @@ tasks:
       vars:
         COMPOSE_FILE: "{{.DOCKERCOMPOSEFILE}}"
 
-  prestashop:deploy:
+  deploy:
     desc: "Déploie les stacks Docker définies dans les fichiers docker-compose"
     silent: true
     cmds:
@@ -120,13 +130,13 @@ tasks:
         COMPOSE_FILE: "{{.DOCKERCOMPOSEFILE}}"
         STACK_NAME: "{{.STACK_NAME}}"
 
-  prestashop:install-first:
+  install-first:
     desc: "Installation initiale de Composer et des dépendances"
     silent: true
     cmds:
     - docker run --rm -v $(pwd)/apps:/var/www -w /var/www $(awk '/www:/ {f=1} f && /image:/ {print $2; exit}' {{.DOCKERCOMPOSEFILE}}) composer install
 
-  prestashop:waiting:
+  waiting:
     desc: "Attend que les services soient opérationnels"
     silent: true
     cmds:
@@ -135,7 +145,7 @@ tasks:
         CONTAINERS: "www"
         STACK_NAME: "{{.STACK_NAME}}"
 
-  prestashop:ls:
+  ls:
     desc: "Liste les stacks et services Docker"
     silent: true
     cmds:
@@ -143,19 +153,20 @@ tasks:
       vars:
         STACK_NAME: "{{.STACK_NAME}}"
 
-  prestashop:exec:
+  exec:
     desc: "Exécute une commande dans un conteneur en cours d'exécution"
     silent: true
     cmds:
-    - task: prestashop:copysql
+    - task: copysql
     - task: create:apps
-    - task: prestashop:getpull-image
-    - task: prestashop:getapacheconf
-    - task: prestashop:deploy
-    - task: prestashop:waiting
-    - task: prestashop:ls
+    - task: getpull-image
+    - task -d "{{.FOLDERLAMPY}}" sql FILE="mariadb_init/{{.FILESQL}}"
+    - task: getapacheconf
+    - task: deploy
+    - task: waiting
+    - task: ls
 
-  prestashop:download-phar:
+  download-phar:
     desc: "Télécharger les différents fichiers phar"
     silent: true
     cmds:
@@ -163,8 +174,8 @@ tasks:
       vars:
         TOOLS_DIR: ./../apps
 
-  prestashop:bash:
-    desc: "Ouvre un shell bash dans le conteneur www"
+  shell:
+    desc: "Ouvre un shell shell dans le conteneur www"
     silent: true
     cmds:
     - task: docker:stack:shell
@@ -172,7 +183,7 @@ tasks:
         STACK_NAME: "prestashop"
         SERVICE_NAME: "www"
 
-  prestashop:cmd-exec:
+  cmd:
     desc: "Lance une commande"
     silent: true
     vars:
@@ -191,7 +202,7 @@ tasks:
     vars:
       CMD: '{{.CMD | default ""}}'
     cmds:
-    - task: prestashop:cmd-exec
+    - task: cmd
       vars:
         COMMAND: "composer {{.CMD}}"
 
@@ -258,3 +269,11 @@ tasks:
     - task: composer:exec
       vars:
         CMD: "install --no-progress --prefer-dist --optimize-autoloader --no-dev"
+
+
+  remove:
+    desc: "Remove stack {{.PROJECT_NAME}}"
+    cmds:
+    - task: docker:stack:remove
+      vars:
+        STACK_NAME: "{{.PROJECT_NAME}}"

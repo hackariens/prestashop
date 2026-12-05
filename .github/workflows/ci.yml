@@ -84,7 +84,7 @@ jobs:
         with:
           submodules: recursive
           repository: koromerzhin/lampy
-          ref: '4.4.0'
+          ref: '6.1.1'
           path: lampy
       
       # === BUILD PHASE ===
@@ -106,16 +106,16 @@ jobs:
       
       - name: Setup database and infrastructure
         run: |
-          task prestashop:copysql
-          cd lampy && task lampy:exec
+          task copysql
+          cd lampy && task exec
       
       - name: Deploy containers
         run: |
-          task prestashop:getpull-image
+          task getpull-image
           task create:apps
-          task prestashop:getapacheconf
-          task prestashop:deploy
-          task prestashop:waiting
+          task getapacheconf
+          task deploy
+          task waiting
       
       - name: Run Cypress tests
         uses: cypress-io/github-action@v7.4.4

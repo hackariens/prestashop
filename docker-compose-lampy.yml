@@ -1,17 +1,14 @@
 networks:
-  net:
-    driver: overlay
-    attachable: true
   proxylampy:
     external: true
   serverlampy:
     external: true
 services:
   www:
-    image: koromerzhin/php:8.4.25-apache-symfony
+    image: koromerzhin/php:8.4.25-apache
     entrypoint: ["/docker-entrypoint.sh"]
     volumes:
-      - ${PWD}/apps:/var/www/:rw
+      - ${PWD}/apps:/var/www/html/:rw
       - ${PWD}/conf/php.ini-development://usr/local/etc/php/conf.d/php.ini
       - ${PWD}/conf/apache2/000-default.conf:/etc/apache2/sites-available/000-default.conf:ro
       - ${PWD}/conf/apache2/apache2.conf:/etc/apache2/apache2.conf:ro
@@ -26,7 +23,6 @@ services:
       DATABASE_PASSWORD: password
       DATABASE_URL: "mysqli://prestashop:password@mariadb:3306/prestashop_bdd"
     networks:
-      - net
       - serverlampy
       - proxylampy
     deploy:
