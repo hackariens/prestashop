@@ -18,14 +18,14 @@
   "homepage": "https://github.com/hackariens/prestashop#readme",
   "devDependencies": {
     "all-contributors-cli": "6.26.",
-    "cypress": "16.1.*",
+    "cypress": "16.5.*",
     "dotenv": "18.0.*",
     "generate-changelog": "1.8.*",
     "gitmoji-changelog": "2.3.*",
     "jscpd": "5.4.*",
     "license-checker": "25.0.*",
     "readme-md-generator": "1.0.*",
-    "release-it": "21.1.*",
+    "release-it": "21.2.*",
     "semantic-git-commit-cli": "3.7.*"
   }
 }
